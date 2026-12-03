@@ -1,0 +1,65 @@
+Option 1: Dedicated DHCP Server (GUI — Most Common in Lab Exams)
+Use this when there is a Server-PT acting as the DHCP server in the same LAN (or across a router with Option 3 below).
+1.Assign a Static IP to the DHCP Server itself (Server0): Click Server0 -> Desktop -> IP Configuration -> Static:
+IPv4 Address: 192.168.10.10
+Subnet Mask: 255.255.255.0
+Default Gateway: 192.168.10.1
+DNS Server: 192.168.10.10 (or your DNS server's IP)
+
+2.Enable & Configure the DHCP Pool:Go to Services tab  -> DHCP (left menu)  -> toggle Service: On.
+Edit serverPool (or type a new Pool Name and click Add):
+Default Gateway: 192.168.10.1
+DNS Server: 192.168.10.10
+Start IP Address: 192.168.10.50 (leave .1–.49 free for router, servers, and static devices)
+Subnet Mask: 255.255.255.0
+Maximum Number of Users: 50
+Click Save (critical: click Save for serverPool, or Add if creating an extra pool for another VLAN).
+
+
+3.Set Client PCs to DHCP:
+Click PC0  -> Desktop  -> IP Configuration  -> select DHCP.
+Verification: Within 2–3 seconds, DHCP request successful appears and auto-fills 192.168.10.50, Gateway 192.168.10.1, and DNS 192.168.10.10.
+
+Option 2: Cisco Router Acting as the DHCP Server (CLI)
+Use this when there is no separate Server-PT and the prompt asks the Router to hand out dynamic IPs to connected PCs or VLANs.
+
+Router> enable
+Router# configure terminal
+
+! 1. ALWAYS exclude static IPs FIRST (router gateway, servers, printers) so they don't collide
+Router(config)# ip dhcp excluded-address 192.168.10.1 192.168.10.20
+
+! 2. Create the DHCP pool and define the subnet, gateway, and DNS
+Router(config)# ip dhcp pool LAN_POOL
+Router(dhcp-config)# network 192.168.10.0 255.255.255.0
+Router(dhcp-config)# default-router 192.168.10.1
+Router(dhcp-config)# dns-server 192.168.10.10
+Router(dhcp-config)# exit
+
+VLAN Exception (Router-on-a-Stick): If the router serves 2 VLANs (192.168.10.0/24 and 192.168.20.0/24), simply repeat both steps for a second pool (ip dhcp excluded-address 192.168.20.1 192.168.20.20 and ip dhcp pool VLAN20_POOL with network 192.168.20.0 255.255.255.0 and default-router 192.168.20.1).
+
+Verification: Run show ip dhcp binding on the router to see every leased IP and client MAC address.
+
+Option 3: DHCP Across a Router / Different VLAN (ip helper-address)
+
+Why this exception exists: DHCP discovery packets (DHCPDISCOVER) are Layer 2 broadcasts (255.255.255.255), and routers block broadcasts by default. If your DHCP Server (192.168.10.10) is in VLAN 10 / Subnet A, and your client PCs are in VLAN 20 / Subnet B (192.168.20.0/24), the PCs will get an APIPA (169.254.x.x) failure unless you add ip helper-address on the client's gateway interface.
+
+! Run on the Router interface (or VLAN sub-interface) facing the DHCP CLIENTS:
+Router(config)# interface fa0/0.20
+! Point directly to the unicast IP of the central DHCP Server:
+Router(config-subif)# ip helper-address 192.168.10.10
+Router(config-subif)# exit
+
+(Remember to also create a second pool on Server0 for 192.168.20.0/24 with Default Gateway 192.168.20.1!)
+
+DORA Process (MCQ / Viva favorite): Discover (Client broadcast)  -> Offer (Server)  -> Request (Client)  -> Acknowledge (Server).
+Ports: Server listens on UDP Port 67; Client listens on UDP Port 68.
+Fast-Forward Time Tip: If a PC takes a few seconds to get a DHCP IP in Packet Tracer, click the Fast Forward Time (Alt+D) button at the bottom-left twice to skip STP port-learning delay.
+
+ipconfig / ipconfig /all — Checks IP, subnet mask, default gateway, DNS, and MAC address.
+
+ping <IP> — Tests end-to-end Layer 3 reachability (ICMP).
+
+tracert <IP> — Shows every router hop a packet crosses to reach its destination.
+
+arp -a — Displays the local IP-to-MAC address resolution table.

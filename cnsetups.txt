@@ -1,0 +1,80 @@
+Always configure IPs, VLANs, and Routing first (verify ping succeeds everywhere) before turning on these services.\
+
+A. DNS Server Setup (Primary Server at 192.168.30.10)
+
+CLICK SERVER->SERVICES TAB->DNS->ON
+ADD A RECORDS(NAME->IP ADDRESS) AND CLICK ADD FOR EACH:
+dev.techfront.com -> 192.168.10.10
+fin.techfront.com->192.168.20.10
+mail.dev.com->192.168.10.10
+mail.fin.com->192.168.20.10
+
+on every pc and server, go to desktop->ip config->set dns server = 192.168.30.10
+
+Verify: On any PC Command Prompt, run nslookup dev.techfront.com.
+
+B. HTTP / Web Server Setup (Dev Server at 192.168.10.10)
+
+Server->services tab->http->http on, https on
+verify: pc->desktop->browser->type http://dev.techfront.com
+
+C. Email Server Setup — SMTP & POP3 (Within & Across Departments)
+
+On dev mail server (192.168.10.10): services->email->smtp and pop3 ->on
+enter domain name: de.com->click set 
+under user setup, add username and pw eg(khurram/123) click+
+
+on finance mail server: Repeat above with Domain Name: fin.com (click Set) and user zeeshan / 123 (click +).
+
+(Make sure both mail.dev.com and mail.fin.com are registered in your DNS Server so the two mail servers can find each other across departments!)
+If you have two separate mail servers (e.g., dev.com on 192.168.10.10 and fin.com on 192.168.20.10), you must add A Records for both domains (dev.com ->192.168.10.10 and fin.com -> 192.168.20.10) in your DNS Server AND set the DNS Server IP on all PCs and both Mail Servers so the two servers can locate each other.
+
+on client pc(khurram): 
+desktop->email->fill in : name: khurram, email addr: khurram@dev.com, incoming mail server: mail.dev.com
+outgoing mail server: mail.dev.com, username: khurram, pw: 123 -> save
+
+verify: click compose->send to zeeshan@fin.com->open zeeshan's pc email client and click recieve
+
+
+D. FTP Server Setup (File Sharing)
+server(192.168.10.10)->services tab->ftp->on. create a user(devuser/123), check write,read,delete,rename,list and click add
+create samplefile.text using text editor and save it
+on client pc cmd: 
+C:\> ftp 192.168.10.10
+Username: devuser
+Password: 123
+ftp> dir
+ftp> put sampleFile.txt
+ftp> get sampleFile.txt
+ftp> quit
+
+E. Wireless LAN Setup (WRT300N — Lab 11)
+on wrt300n: gui->setup(set lan ip: 192.168.1.1, enable dhcp)->save settings->wireless->set ssid->save settings->wireless security->select wep (set 10 digit key)-> save settings
+
+on pc:physical->off, switch to wifi mod->on->desktop->pc wireless->connect->enter wep key
+
+File Transfers (20–21): 21 knocks on the door (Control), 20 carries the boxes (Data).
+
+Remote Login (22 vs. 23): 22 is SSH (2 + 2 = safe/encrypted), 23 is Telnet (plain text).
+
+Email Trio (25, 110, 143): 25 pushes mail out (SMTP), 110 pulls mail down (POP3), 143 syncs mail on the server (IMAP).
+
+Web Pair (80 vs. 443): 80 is HTTP (open), 443 is HTTPS (locked/encrypted).
+
+Auto-Config Pair (53 & 67/68): 53 finds names (DNS), 67/68 hands out IPs (DHCP — Server listens on 67, Client listens on 68).
+
+Port 69 (TFTP — UDP): Transfers small configuration files or Cisco router OS images quickly without requiring a username or password.
+
+Port 123 (NTP — UDP): Synchronizes the internal clocks of routers, switches, and servers so logs and security certificates match in time.
+
+Port 161 (SNMP — UDP): Allows a central monitoring system to check the health, traffic load, and status of routers and switches.
+
+Port 179 (BGP — TCP): Connects different organizations or Internet Service Providers so they can share external routing paths with one another.
+
+Ports 465 and 587 (SMTPS / Mail Submission — TCP): Lets an email app securely submit outgoing mail to a mail server using encryption and login authentication.
+
+Port 514 (Syslog — UDP): Sends error alerts and system event logs from network devices to a central log server for troubleshooting.
+
+Port 520 (RIP — UDP): Shares hop-count routing tables between neighboring routers using the RIP protocol.
+
+Port 3389 (RDP — TCP/UDP): Lets you view and control a remote Windows computer's graphical desktop over the network.

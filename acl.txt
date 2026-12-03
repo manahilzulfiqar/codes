@@ -1,0 +1,54 @@
+Lab 07: Access Control Lists (Standard & Extended ACLs)
+Core ACL Rules & Exceptions
+Top-Down Matching: Rules are checked line-by-line from top to bottom; the first match wins and stops checking further lines.
+
+Implicit Deny: Every ACL ends with an invisible 'deny any'—you must add 'permit any' (Standard) or 'permit ip any any' (Extended) at the end, or all other traffic is blocked.
+
+Numbered vs. Named Exception: In a Numbered ACL (access-list 101 ...), deleting one line deletes the entire ACL; in a Named ACL (ip access-list extended NAME), you can delete/edit individual lines.
+
+Placement Rule:Standard ACL (1–99): Filters Source IP only -> apply closest to the Destination.Extended ACL (100–199 or Named): Filters Source, Destination, Protocol & Port -> apply closest to the Source (in) (Packet Tracer quirk noted in Lab 07: outbound Extended ACLs sometimes fail to filter properly in Packet Tracer, so always apply Extended ACLs 'in' on the source router's incoming interface).
+
+A. Standard ACL Syntax (Numbered 1–99)
+! Example: Block host 192.168.10.2, allow rest of 192.168.10.0/24, block 192.168.0.0/16
+Router(config)# access-list 2 deny host 192.168.10.2
+Router(config)# access-list 2 permit 192.168.10.0 0.0.0.255
+Router(config)# access-list 2 deny 192.168.0.0 0.0.255.255
+Router(config)# access-list 2 permit any
+
+! Apply closest to Destination (outbound toward destination LAN)
+Router(config)# interface FastEthernet 0/1
+Router(config-if)# ip access-group 2 out
+Router(config-if)# exit
+
+Extended Named ACL — Block One-Way Ping (ICMP)
+! Block SALES (192.168.10.2) from pinging FINANCE (192.168.20.2), but let FINANCE ping SALES
+Router(config)# ip access-list extended PING-ONEWAY
+Router(config-ext-nacl)# remark Block ping from SALES to FINANCE
+Router(config-ext-nacl)# deny icmp host 192.168.10.2 host 192.168.20.2 echo
+Router(config-ext-nacl)# permit ip any any
+Router(config-ext-nacl)# exit
+
+! Apply INBOUND on SALES's gateway interface (closest to source)
+Router(config)# interface FastEthernet 0/0
+Router(config-if)# ip access-group PING-ONEWAY in
+Router(config-if)# exit
+
+Why echo at the end? Using echo blocks outgoing ping requests from Sales, while still allowing ping replies (echo-reply) when Finance pings Sales.
+Why echo at the end? Using echo blocks outgoing ping requests from Sales, while still allowing ping replies (echo-reply) when Finance pings Sales.
+
+! Block entire Finance subnet (192.168.20.0/24) from accessing Marketing subnet (192.168.30.0/24)
+Router(config)# ip access-list extended BLOCK-SUBNET
+Router(config-ext-nacl)# deny ip 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255
+! (Or block only FTP to a server: deny tcp 192.168.20.0 0.0.0.255 host 192.168.30.10 eq 21)
+! (Or block only HTTP to a server: deny tcp 192.168.20.0 0.0.0.255 host 192.168.30.10 eq 80)
+Router(config-ext-nacl)# permit ip any any
+Router(config-ext-nacl)# exit
+
+! Apply INBOUND on the Source interface (Finance gateway)
+Router(config)# interface FastEthernet 1/0
+Router(config-if)# ip access-group BLOCK-SUBNET in
+Router(config-if)# exit
+
+Verification & Removal:Check ACL rules & packet match counts: show access-lists
+Check which interface/direction has an ACL: show ip interface FastEthernet 1/0
+Remove an ACL from an interface: no ip access-group BLOCK-SUBNET in   
